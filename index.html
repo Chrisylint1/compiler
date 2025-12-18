@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulator Konfigurasi Compiler</title>
+    <style>
+        /* --- Global Styles & Theme --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --panel-bg: #ffffff;
+            --border-color: #dcdfe1;
+            --primary-color: #409eff;
+            --primary-hover: #66b1ff;
+            --text-color: #303133;
+            --code-bg: #fafafa;
+            --keyword-color: #e6a23c;
+            --string-color: #67c23a;
+            --number-color: #f56c6c;
+            --operator-color: #909399;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2em;
+            color: var(--primary-color);
+        }
+
+        header p {
+            color: #606266;
+            margin-top: 5px;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex-grow: 1;
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        /* --- Input & Output Sections --- */
+        .code-area {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 10px;
+            resize: vertical;
+            min-height: 150px;
+            flex-grow: 1;
+        }
+
+        textarea.code-area {
+            width: calc(100% - 22px); /* Account for padding and border */
+        }
+
+        /* --- Configuration & Process Sections --- */
+        .full-width-panel {
+            grid-column: 1 / -1;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .config-group {
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 15px;
+        }
+
+        .config-group h3 {
+            margin-top: 0;
+            font-size: 1em;
+            color: var(--primary-color);
+        }
+
+        .config-group label {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .config-group input[type="radio"],
+        .config-group input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        /* --- Process Breakdown --- */
+        .process-steps {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .step-output {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 10px;
+            min-height: 100px;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+        }
+
+        /* --- Button --- */
+        .compile-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            margin: 20px auto;
+            display: block;
+        }
+
+        .compile-button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .compile-button:active {
+            transform: scale(0.98);
+        }
+
+        /* --- Syntax Highlighting for Output --- */
+        .token-keyword { color: var(--keyword-color); font-weight: bold; }
+        .token-identifier { color: var(--text-color); }
+        .token-number { color: var(--number-color); }
+        .token-operator { color: var(--operator-color); }
+        .token-symbol { color: var(--operator-color); }
+        
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+            .full-width-panel {
+                grid-column: 1;
+            }
+            .process-steps {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🚀 Simulator Konfigurasi Compiler</h1>
+        <p>Lihat bagaimana konfigurasi compiler mempengaruhi kode assembly yang dihasilkan.</p>
+    </header>
+
+    <main>
+        <!-- Panel Kiri: Input -->
+        <section class="panel">
+            <h2>📝 Kode Sumber (SimpleLang)</h2>
+            <p style="font-size: 0.9em; color: #606266;">
+                SimpleLang mendukung: <code>print</code>, assignment (<code>=</code>), dan aritmatika dasar (<code>+ - * /</code>).
+            </p>
+            <textarea id="sourceCode" class="code-area" placeholder="// Contoh kode&#10;a = 10&#10;b = 20&#10;c = a + b * 2&#10;print c">a = 10
+b = a + 5
+c = b * 2
+print c</textarea>
+        </section>
+
+        <!-- Panel Kanan: Output -->
+        <section class="panel">
+            <h2>⚙️ Kode Assembly (Output)</h2>
+            <div id="assemblyOutput" class="code-area" style="white-space: pre-wrap;">
+// Kode assembly akan muncul di sini setelah kompilasi...
+            </div>
+        </section>
+
+        <!-- Panel Tengah: Konfigurasi & Proses -->
+        <section class="panel full-width-panel">
+            <h2>🎛️ Konfigurasi & Proses Kompilasi</h2>
+
+            <div class="config-grid">
+                <div class="config-group">
+                    <h3>Arsitektur Target</h3>
+                    <label><input type="radio" name="architecture" value="stack" checked> Stack Machine</label>
+                    <label><input type="radio" name="architecture" value="register"> Register Machine</label>
+                </div>
+                <div class="config-group">
+                    <h3>Optimasi</h3>
+                    <label><input type="checkbox" id="optimization" checked> Aktifkan Optimasi (Constant Folding)</label>
+                </div>
+                <div class="config-group">
+                    <h3>Penamaan Variabel Sementara</h3>
+                    <label for="tempPrefix">Prefiks:</label>
+                    <input type="text" id="tempPrefix" value="t_" style="width: 50px; padding: 4px;">
+                </div>
+            </div>
+
+            <button class="compile-button" onclick="runCompiler()">▶ Compile</button>
+
+            <div class="process-steps">
+                <div>
+                    <h3>1. Tokenisasi (Lexical Analysis)</h3>
+                    <div id="tokenOutput" class="step-output">Token akan muncul di sini...</div>
+                </div>
+                <div>
+                    <h3>2. Pohon Parsing (Syntax Analysis)</h3>
+                    <div id="parseOutput" class="step-output">Pohon parsing akan muncul di sini...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+<script>
+    // ==========================================
+    // --- THE "COMPILER" ENGINE (Versi Lengkap) ---
+    // ==========================================
+
+    /**
+     * Tahap 1: Lexical Analyzer (Scanner)
+     * Fungsi: Memecah string kode sumber menjadi token-token (kata-kata).
+     * Contoh: 'a = 10' -> [{type:'IDENTIFIER', value:'a'}, {type:'OPERATOR', value:'='}, {type:'NUMBER', value:'10'}]
+     */
+    function lexer(code) {
+        const tokenSpecs = [
+            ["WHITESPACE", /^\s+/, true], // true = abaikan token ini
+            ["COMMENT", /^\/\/[^\n]*/, true],
+            ["STRING", /^"[^"]*"/],
+            ["NUMBER", /^\d+(\.\d+)?/],
+            ["IDENTIFIER", /^[a-zA-Z_]\w*/],
+            ["OPERATOR", /^[+\-*/=]/],
+            ["SYMBOL", /^[()]/],
+        ];
+
+        let tokens = [];
+        let remainingCode = code;
+
+        while (remainingCode.length > 0) {
+            let matched = false;
+            for (const [type, regex, skip] of tokenSpecs) {
+                const match = remainingCode.match(regex);
+                if (match) {
+                    if (!skip) {
+                        tokens.push({ type, value: match[0] });
+                    }
+                    remainingCode = remainingCode.slice(match[0].length);
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                throw new Error(`Error Leksikal: Karakter tidak dikenal pada "${remainingCode.substring(0, 10)}"`);
+            }
+        }
+        return tokens;
+    }
+
+    /**
+     * Tahap 2: Parser
+     * Fungsi: Mengubah token-token menjadi struktur pohon (Abstract Syntax Tree / AST) yang mewakili logika program.
+     * Parser ini menggunakan teknik "Recursive Descent" untuk menangani urutan operasi.
+     */
+    function parser(tokens) {
+        let current = 0;
+        
+        function peek() { return tokens[current]; }
+        function consume(expectedType) {
+            const token = peek();
+            if (!token) throw new Error(`Error Parsing: Tidak ada lagi token, tapi diharapkan ${expectedType}`);
+            if (token.type !== expectedType) {
+                throw new Error(`Error Parsing: Diharapkan ${expectedType}, tapi mendapatkan ${token.type} ('${token.value}')`);
+            }
+            current++;
+            return token;
+        }
+
+        function parseProgram() {
+            const statements = [];
+            while (current < tokens.length) {
+                statements.push(parseStatement());
+            }
+            return statements;
+        }
+
+        function parseStatement() {
+            const token = peek();
+            if (token.type === 'IDENTIFIER' && tokens[current + 1]?.value === '=') {
+                // Pernyataan Assignment: <identifier> = <expression>
+                const left = consume('IDENTIFIER').value;
+                consume('OPERATOR'); // Konsumsi '='
+                const right = parseExpression();
+                return { type: 'Assignment', left, right };
+            } else if (token.type === 'IDENTIFIER' && token.value === 'print') {
+                // Pernyataan Print: print <expression>
+                consume('IDENTIFIER'); // Konsumsi 'print'
+                const arg = parseExpression();
+                return { type: 'Print', arg };
+            }
+            throw new Error(`Error Parsing: Pernyataan tidak valid dimulai dengan '${token.value}'`);
+        }
+        
+        // Menangani operator + dan -
+        function parseExpression() {
+            let left = parseTerm();
+            while (peek() && (peek().value === '+' || peek().value === '-')) {
+                const operator = consume('OPERATOR').value;
+                const right = parseTerm();
+                left = { type: 'BinaryOp', operator, left, right };
+            }
+            return left;
+        }
+
+        // Menangani operator * dan /
+        function parseTerm() {
+            let left = parseFactor();
+            while (peek() && (peek().value === '*' || peek().value === '/')) {
+                const operator = consume('OPERATOR').value;
+                const right = parseFactor();
+                left = { type: 'BinaryOp', operator, left, right };
+            }
+            return left;
+        }
+
+        // Menangani angka, string, identifier, dan ekspresi dalam kurung
+        function parseFactor() {
+            const token = peek();
+            if (token.type === 'NUMBER') {
+                return { type: 'Number', value: parseFloat(consume('NUMBER').value) };
+            } else if (token.type === 'STRING') {
+                return { type: 'String', value: consume('STRING').value.slice(1, -1) }; // Remove quotes
+            } else if (token.type === 'IDENTIFIER') {
+                return { type: 'Identifier', value: consume('IDENTIFIER').value };
+            } else if (token.value === '(') {
+                consume('SYMBOL'); // Konsumsi '('
+                const expr = parseExpression();
+                consume('SYMBOL'); // Konsumsi ')'
+                return expr;
+            }
+            throw new Error(`Error Parsing: Faktor tidak valid '${token.value}'`);
+        }
+
+        return parseProgram();
+    }
+
+    /**
+     * Tahap 3: Code Generator
+     * Fungsi: Mengubah AST menjadi kode assembly target berdasarkan konfigurasi.
+     */
+    function codeGenerator(ast, config) {
+        let assembly = [];
+        const symbolTable = {}; // Menyimpan lokasi variabel
+        let tempCounter = 0;
+
+        assembly.push(`; --- Kode Assembly untuk Arsitektur ${config.architecture.toUpperCase()} ---`);
+        assembly.push(`; --- Optimasi: ${config.optimization ? 'AKTIF' : 'NONAKTIF'} ---`);
+        assembly.push('');
+
+        // Fungsi untuk mendapatkan nama variabel sementara
+        const getTempVar = () => `${config.tempPrefix}${tempCounter++}`;
+
+        // Fungsi rekursif untuk menghasilkan kode dari ekspresi
+        const generateExpression = (node) => {
+            // Optimasi: Constant Folding
+            if (config.optimization && node.type === 'BinaryOp' && node.left.type === 'Number' && node.right.type === 'Number') {
+                let result;
+                switch (node.operator) {
+                    case '+': result = node.left.value + node.right.value; break;
+                    case '-': result = node.left.value - node.right.value; break;
+                    case '*': result = node.left.value * node.right.value; break;
+                    case '/': result = node.left.value / node.right.value; break;
+                }
+                return { code: [], resultLocation: result, isConstant: true };
+            }
+
+            if (node.type === 'Number') {
+                return { code: [], resultLocation: node.value, isConstant: true };
+            }
+            if (node.type === 'String') {
+                return { code: [], resultLocation: `"${node.value}"`, isConstant: true };
+            }
+            if (node.type === 'Identifier') {
+                return { code: [], resultLocation: node.value, isConstant: false };
+            }
+            if (node.type === 'BinaryOp') {
+                const left = generateExpression(node.left);
+                const right = generateExpression(node.right);
+                
+                if (config.architecture === 'stack') {
+                    return generateStackCode(node.operator, left, right);
+                } else { // register
+                    return generateRegisterCode(node.operator, left, right);
+                }
+            }
+            throw new Error(`Error Generator: Tipe node tidak dikenal ${node.type}`);
+        };
+
+        const generateStackCode = (operator, left, right) => {
+            let code = [];
+            code.push(...left.code);
+            code.push(...right.code);
+            
+            // Jika hasil adalah konstanta, langsung push ke stack
+            if (left.isConstant) code.push(`PUSH ${left.resultLocation}`);
+            else code.push(`PUSH [${left.resultLocation}]`); // Anggap identifier adalah alamat memori
+
+            if (right.isConstant) code.push(`PUSH ${right.resultLocation}`);
+            else code.push(`PUSH [${right.resultLocation}]`);
+
+            switch (operator) {
+                case '+': code.push('ADD'); break;
+                case '-': code.push('SUB'); break;
+                case '*': code.push('MUL'); break;
+                case '/': code.push('DIV'); break;
+            }
+            return { code, resultLocation: 'STACK_TOP', isConstant: false };
+        };
+        
+        const generateRegisterCode = (operator, left, right) => {
+            let code = [];
+            const tempResult = getTempVar();
+            
+            // Pindahkan operand kiri ke register hasil sementara
+            if (left.isConstant) code.push(`LOAD_IMM ${tempResult}, ${left.resultLocation}`);
+            else code.push(`LOAD ${tempResult}, [${left.resultLocation}]`);
+
+            // Lakukan operasi dengan operand kanan
+            if (right.isConstant) code.push(`${operator.toUpperCase()}_IMM ${tempResult}, ${right.resultLocation}`);
+            else code.push(`${operator.toUpperCase()} ${tempResult}, [${right.resultLocation}]`);
+            
+            return { code, resultLocation: tempResult, isConstant: false };
+        };
+
+        // --- Iterasi AST untuk menghasilkan kode untuk setiap pernyataan ---
+        for (const statement of ast) {
+            if (statement.type === 'Assignment') {
+                const exprCode = generateExpression(statement.right);
+                if (config.architecture === 'stack') {
+                    if (exprCode.isConstant) {
+                        assembly.push(`PUSH ${exprCode.resultLocation}`);
+                    } else {
+                        assembly.push(...exprCode.code);
+                    }
+                    assembly.push(`POP [${statement.left}]`);
+                } else {
+                    assembly.push(...exprCode.code);
+                    if (exprCode.isConstant) {
+                        assembly.push(`STORE_IMM [${statement.left}], ${exprCode.resultLocation}`);
+                    } else {
+                        assembly.push(`STORE [${statement.left}], ${exprCode.resultLocation}`);
+                    }
+                }
+            } else if (statement.type === 'Print') {
+                const exprCode = generateExpression(statement.arg);
+                if (config.architecture === 'stack') {
+                    if (exprCode.isConstant) {
+                        assembly.push(`PUSH ${exprCode.resultLocation}`);
+                    } else {
+                        assembly.push(...exprCode.code);
+                    }
+                    assembly.push(`PRINT`);
+                } else {
+                    assembly.push(...exprCode.code);
+                    assembly.push(`PRINT ${exprCode.resultLocation}`);
+                }
+            }
+            assembly.push(''); // Baris kosong untuk pemisah
+        }
+        
+        assembly.push('; --- Akhir Kode ---');
+        return assembly.join('\n');
+    }
+
+
+    // ==========================================
+    // --- UI & LOGIKA APLIKASI ---
+    // ==========================================
+
+    function runCompiler() {
+        const sourceCode = document.getElementById('sourceCode').value;
+        const assemblyOutput = document.getElementById('assemblyOutput');
+        const tokenOutput = document.getElementById('tokenOutput');
+        const parseOutput = document.getElementById('parseOutput');
+
+        // 1. Ambil Konfigurasi dari UI
+        const config = {
+            architecture: document.querySelector('input[name="architecture"]:checked').value,
+            optimization: document.getElementById('optimization').checked,
+            tempPrefix: document.getElementById('tempPrefix').value || 't_',
+        };
+
+        // Reset output dan gaya
+        assemblyOutput.style.color = '';
+        tokenOutput.textContent = 'Memproses...';
+        parseOutput.textContent = 'Memproses...';
+        assemblyOutput.textContent = 'Menghasilkan kode...';
+
+        try {
+            // --- Jalankan Proses Kompilasi ---
+
+            // Tahap 1: Lexing
+            const tokens = lexer(sourceCode);
+            tokenOutput.innerHTML = formatTokens(tokens);
+
+            // Tahap 2: Parsing
+            const parseTree = parser(tokens);
+            parseOutput.textContent = formatParseTree(parseTree);
+
+            // Tahap 3: Code Generation
+            const assembly = codeGenerator(parseTree, config);
+            assemblyOutput.textContent = assembly;
+
+        } catch (error) {
+            // Tampilkan error jika ada
+            const errorMessage = `Error Kompilasi:\n${error.message}`;
+            assemblyOutput.style.color = 'red';
+            assemblyOutput.textContent = errorMessage;
+            tokenOutput.textContent = "Gagal pada tahap tokenisasi.";
+            parseOutput.textContent = "Gagal pada tahap parsing.";
+        }
+    }
+    
+    function formatTokens(tokens) {
+        return tokens.map(t => {
+            let className = `token-${t.type.toLowerCase()}`;
+            return `<span class="${className}">${t.type}("${t.value}")</span>`;
+        }).join('\n');
+    }
+
+    function formatParseTree(tree) {
+        // Gunakan JSON.stringify untuk format yang rapi
+        return JSON.stringify(tree, null, 2);
+    }
+
+    // Kompilasi hanya dijalankan saat tombol diklik
+
+</script>
